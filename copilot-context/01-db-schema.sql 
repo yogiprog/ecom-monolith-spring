@@ -1,0 +1,92 @@
+-- USERS / CUSTOMERS
+CREATE TABLE users (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    phone VARCHAR(20)
+);
+
+-- ADDRESS (Many-to-One with users)
+CREATE TABLE address (
+    id BIGSERIAL PRIMARY KEY,
+    street VARCHAR(255),
+    city VARCHAR(100),
+    state VARCHAR(100),
+    country VARCHAR(100),
+    zip VARCHAR(20),
+    user_id BIGINT REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- CART (One-to-One with users)
+CREATE TABLE cart (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id BIGINT UNIQUE REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- PRODUCT
+CREATE TABLE product (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    description TEXT,
+    price NUMERIC(10,2) NOT NULL,
+    stock_quantity INT NOT NULL,
+    category_id BIGINT REFERENCES category(id)
+);
+
+-- CATEGORY (One-to-Many with product)
+CREATE TABLE category (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- TAG
+CREATE TABLE tag (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
+);
+
+-- PRODUCT_TAG (Many-to-Many bridge table)
+CREATE TABLE product_tag (
+    product_id BIGINT REFERENCES product(id) ON DELETE CASCADE,
+    tag_id BIGINT REFERENCES tag(id) ON DELETE CASCADE,
+    PRIMARY KEY (product_id, tag_id)
+);
+
+-- CART ITEM (Many-to-One with cart & product)
+CREATE TABLE cart_item (
+    id BIGSERIAL PRIMARY KEY,
+    quantity INT NOT NULL,
+    cart_id BIGINT REFERENCES cart(id) ON DELETE CASCADE,
+    product_id BIGINT REFERENCES product(id) ON DELETE CASCADE
+);
+
+-- ORDERS (Many-to-One with users, address)
+CREATE TABLE orders (
+    id BIGSERIAL PRIMARY KEY,
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) NOT NULL,
+    total_amount NUMERIC(10,2) NOT NULL,
+    user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
+    address_id BIGINT REFERENCES address(id)
+);
+
+-- ORDER ITEM (Many-to-One with orders & product)
+CREATE TABLE order_item (
+    id BIGSERIAL PRIMARY KEY,
+    quantity INT NOT NULL,
+    price NUMERIC(10,2) NOT NULL,
+    order_id BIGINT REFERENCES orders(id) ON DELETE CASCADE,
+    product_id BIGINT REFERENCES product(id)
+);
+
+-- PAYMENT (One-to-One with orders)
+CREATE TABLE payment (
+    id BIGSERIAL PRIMARY KEY,
+    payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    method VARCHAR(50),
+    amount NUMERIC(10,2) NOT NULL,
+    status VARCHAR(50),
+    order_id BIGINT UNIQUE REFERENCES orders(id) ON DELETE CASCADE
+);
